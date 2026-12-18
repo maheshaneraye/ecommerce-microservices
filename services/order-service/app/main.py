@@ -5,9 +5,10 @@ from sqlalchemy import create_engine, Column, Integer
 from sqlalchemy.orm import sessionmaker, declarative_base, Session
 from pydantic import BaseModel
 from jose import jwt, JWTError
+from prometheus_fastapi_instrumentator import Instrumentator
 import httpx
 
-# CONFIG 
+# CONFIG
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
@@ -22,7 +23,7 @@ PRODUCT_SERVICE_URL = os.getenv(
     "http://product-service:8000"
 )
 
-# DB SETUP 
+# DB SETUP
 
 engine = create_engine(DATABASE_URL)
 
@@ -34,7 +35,7 @@ SessionLocal = sessionmaker(
 
 Base = declarative_base()
 
-# MODEL (DB) 
+# MODEL (DB)
 
 class OrderDB(Base):
     __tablename__ = "orders"
@@ -47,31 +48,32 @@ class OrderDB(Base):
 
 Base.metadata.create_all(bind=engine)
 
-# SCHEMA 
+# SCHEMA
 
 class Order(BaseModel):
     user_id: int
     product_id: int
     quantity: int
 
-# APP 
+# APP
 
 app = FastAPI(
-        root_path="/orders"
-        )
+    root_path="/orders"
+)
 
-#  DB DEPENDENCY 
+# PROMETHEUS METRICS (registered BEFORE /{order_id} so it bypasses auth)
+Instrumentator().instrument(app).expose(app)
+
+# DB DEPENDENCY
 
 def get_db():
     db = SessionLocal()
-
     try:
         yield db
-
     finally:
         db.close()
 
-# SECURITY 
+# SECURITY
 
 security = HTTPBearer()
 
@@ -96,7 +98,7 @@ def verify_token(
             detail="Invalid token"
         )
 
-# PRODUCT VALIDATION 
+# PRODUCT VALIDATION
 
 async def validate_product(product_id: int):
     async with httpx.AsyncClient() as client:
@@ -106,7 +108,7 @@ async def validate_product(product_id: int):
 
         return response.status_code == 200
 
-# ROUTES 
+# ROUTES
 
 @app.get("/health")
 def health():
