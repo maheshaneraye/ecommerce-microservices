@@ -6,3 +6,4 @@ httpx
 python-jose
 passlib[bcrypt]
 bcrypt==3.2.0
+prometheus-fastapi-instrumentator
