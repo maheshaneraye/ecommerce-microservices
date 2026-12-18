@@ -7,6 +7,7 @@ from pydantic import BaseModel
 from passlib.context import CryptContext
 from jose import jwt, JWTError
 from datetime import datetime, timedelta
+from prometheus_fastapi_instrumentator import Instrumentator
 
 
 DATABASE_URL = os.getenv(
@@ -61,8 +62,11 @@ class UserCreate(BaseModel):
 
 
 app = FastAPI(
-        root_path="/users"
-        )
+    root_path="/users"
+)
+
+# Register /metrics for Prometheus
+Instrumentator().instrument(app).expose(app)
 
 
 def get_db():
