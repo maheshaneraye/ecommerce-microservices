@@ -2,11 +2,14 @@ from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy.orm import Session
 import models, database
 from pydantic import BaseModel
+from prometheus_fastapi_instrumentator import Instrumentator
 
 app = FastAPI(
     root_path="/products"
-        )
+)
 
+# Register /metrics BEFORE /{product_id} so it isn't caught as a product_id
+Instrumentator().instrument(app).expose(app)
 
 models.Base.metadata.create_all(bind=database.engine)
 
