@@ -65,7 +65,7 @@ app = FastAPI(
     root_path="/users"
 )
 
-# Register /metrics for Prometheus
+# Expose /metrics for Prometheus
 Instrumentator().instrument(app).expose(app)
 
 
